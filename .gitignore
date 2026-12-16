@@ -1,0 +1,6 @@
+# GHDL exports and synthesis outputs in the repository root
+/TG68K_ALU.v
+/TG68KdotC_Kernel.v
+/top.v
+/work-obj*.cf
+/build/

@@ -13,6 +13,26 @@ Es gibt inzwischen viele Projekte im Retrocomputer Bereich die diesen Core verwe
 Der Core legt keinen Wert auf Zyklusgenauigkeit. Der Core schont die FPGA Resourcen bei einer guten Ausführungsgeschwindigkeit.
 
 
+## Generate Verilog
+
+Run `./synth-kernel.py` from the repository root to regenerate both
+`TG68KdotC_Kernel.v` and `TG68K_ALU.v` with GHDL. Git ignores these outputs.
+The [IcePi Zero example](examples/icepi-zero/README.md) runs this script
+automatically when either file is missing or the VHDL sources change.
+
+The script synthesizes the kernel without the ALU implementation, so the
+unbound component warning is expected. It passes the kernel's four ALU
+generic values to GHDL when synthesizing the separate ALU and removes the
+parameter overrides from the Verilog instance. This keeps both modules in
+sync even if the VHDL entities have different default values.
+
+Use `./synth-kernel.py --kernel-only` to skip ALU synthesis entirely.
+To check the generated pair, run
+
+```sh
+iverilog -g2012 -tnull -s TG68KdotC_Kernel TG68KdotC_Kernel.v TG68K_ALU.v
+```
+
 ## 68020 32-bit data path extension
 
 `TG68KdotC_Kernel.vhd` in this directory contains the 32-bit data path
