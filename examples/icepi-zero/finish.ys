@@ -1,0 +1,4 @@
+delete t:$scopeinfo
+check -assert -mapped
+select -assert-count 1 t:DP16KD
+stat

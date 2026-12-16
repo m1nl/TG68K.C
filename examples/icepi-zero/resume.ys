@@ -1,0 +1,2 @@
+# RTLIL does not retain parameterized Verilog primitive definitions needed by ABC9.
+read_verilog -lib -specify -overwrite +/lattice/cells_sim_ecp5.v +/lattice/cells_bb_ecp5.v

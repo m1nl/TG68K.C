@@ -1,0 +1,19 @@
+# Run after reading the project RTL and selecting the system top.
+setattr -set fsm_encoding "none" TG68KdotC_Kernel/w:*
+setattr -mod -set keep_hierarchy 1 TG68KdotC_Kernel
+synth_ecp5 -run :map_luts
+
+# Use classic ABC for TG68K and protect it during system-wide ABC9 mapping.
+check -assert -nolatches TG68KdotC_Kernel
+abc -lut 4 TG68KdotC_Kernel
+design -copy-to mapped_cpu TG68KdotC_Kernel
+blackbox TG68KdotC_Kernel
+synth_ecp5 -abc9 -run map_luts:map_cells
+
+# Restore the mapped CPU before converting LUTs to ECP5 primitives.
+delete =TG68KdotC_Kernel
+design -copy-from mapped_cpu TG68KdotC_Kernel
+synth_ecp5 -run map_cells:
+setattr -mod -unset keep_hierarchy TG68KdotC_Kernel
+flatten
+check -assert

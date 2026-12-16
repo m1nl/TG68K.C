@@ -1,0 +1,17 @@
+# The cpu68020 wrapper was preserved through coarse synthesis. Map it on its
+# own, then keep it opaque while ABC9 maps the rest with the normal LUT library.
+design -save unmapped
+delete top
+setattr -mod -set top 1 cpu68020
+synth_ecp5 -top cpu68020 -nowidelut -run map_luts:
+select -assert-none cpu68020/t:PFUMX cpu68020/t:L6MUX21
+design -stash mapped_cpu
+
+design -load unmapped
+blackbox cpu68020
+synth_ecp5 -top top -run map_luts:
+delete =cpu68020
+design -copy-from mapped_cpu cpu68020
+setattr -mod -unset top -unset keep_hierarchy cpu68020
+flatten
+hierarchy -check -top top

@@ -1,0 +1,10 @@
+# Classic ABC accepts a module selection. Keep the two passes separate
+# until the CPU and the surrounding logic have each been mapped.
+abc -lut 4 cpu68020
+abc -lut 4:7 top
+clean
+synth_ecp5 -top top -run map_cells:
+select -assert-none cpu68020/t:PFUMX cpu68020/t:L6MUX21
+setattr -mod -unset keep_hierarchy cpu68020
+flatten
+hierarchy -check -top top

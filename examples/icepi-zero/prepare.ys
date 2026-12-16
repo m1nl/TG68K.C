@@ -1,0 +1,5 @@
+# Preserve the original microcode encoding.
+setattr -set fsm_encoding "none" TG68KdotC_Kernel/w:*
+synth_ecp5 -top top -run :map_luts
+check -assert -nolatches
+select -assert-count 1 t:DP16KD

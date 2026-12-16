@@ -1,0 +1,13 @@
+// 68020 reset vectors and program. One big-endian word per ROM location.
+0000 0800   // 0000  Initial SSP (no stack accesses in this loop)
+0000 0008   // 0004  Initial PC
+7000        // 0008  moveq   #0,d0
+4640        // 000a  not.w   d0
+31c0 1000   // 000c  move.w  d0,($1000).w
+740f        // 0010  moveq   #15,d2
+72ff        // 0012  moveq   #-1,d1
+51c9 fffe   // 0014  dbra    d1,$0014
+51ca fff8   // 0018  dbra    d2,$0012
+60ec        // 001c  bra.s   $000a
+@3ff
+4e71        // 07fe  nop
