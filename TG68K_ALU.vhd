@@ -29,10 +29,10 @@ use work.TG68K_Pack.all;
 
 entity TG68K_ALU is
 generic(
-		MUL_Mode : integer;			--0=>16Bit,	1=>32Bit,	2=>switchable with CPU(1),	3=>no MUL,  
-		MUL_Hardware : integer;		--0=>no,		1=>yes,  
-		DIV_Mode : integer;			--0=>16Bit,	1=>32Bit,	2=>switchable with CPU(1),	3=>no DIV,  
-		BarrelShifter :integer		--0=>no,		1=>yes,		2=>switchable with CPU(1)  
+		MUL_Mode : integer := 2;			--0=>16Bit,	1=>32Bit,	2=>switchable with CPU(1),	3=>no MUL,  
+		MUL_Hardware : integer := 1;		--0=>no,		1=>yes,  
+		DIV_Mode : integer := 2;			--0=>16Bit,	1=>32Bit,	2=>switchable with CPU(1),	3=>no DIV,  
+		BarrelShifter :integer := 2		--0=>no,		1=>yes,		2=>switchable with CPU(1)  
 		);
 	port(clk						: in std_logic;
 		Reset						: in std_logic;
@@ -140,7 +140,7 @@ architecture logic of TG68K_ALU is
 	signal Vflag_a				: std_logic;
 	signal bcd_a_carry		: std_logic;
 	signal bcd_a				: std_logic_vector(8 downto 0);
-	signal result_mulu		: std_logic_vector(127 downto 0);
+	signal result_mulu		: std_logic_vector(63 downto 0);
 	signal result_div			: std_logic_vector(63 downto 0);
 	signal result_div_pre	: std_logic_vector(31 downto 0);
 	signal set_mV_Flag		: std_logic;
@@ -693,6 +693,10 @@ PROCESS (clk, mux, mask, bitnr, bf_ins, bf_bchg, bf_bset, bf_exts, bf_shift, inm
 -----------------------------------------------------------------------------
 PROCESS (exe_opcode, OP1out, Flags, rot_bits, rot_msb, rot_lsb, rot_rot, exec, BSout)
 	BEGIN
+		rot_rot <= '0';
+		rot_lsb <= '0';
+		rot_msb <= '0';
+
 		CASE exe_opcode(7 downto 6) IS
 			WHEN "00" =>					--Byte
 						rot_rot <= OP1out(7);
@@ -824,7 +828,7 @@ process (OP1out, OP2out, opcode, bit_nr, bit_msb, bs_shift, bs_shift_mod, ring, 
 					bs_C <= result_bs(16);
 				WHEN "10" =>					--Long
 					bs_C <= result_bs(32);
-				WHEN OTHERS => NULL;
+				WHEN OTHERS => bs_C <= '0';
 			END CASE;
 		END IF;
 		
@@ -925,19 +929,18 @@ process (OP1out, OP2out, opcode, bit_nr, bit_msb, bs_shift, bs_shift_mod, ring, 
 				IF rot_bits="10" THEN --ROX L/R
 					vector(8) <= Flags(4);
 				END IF;
-			WHEN "01"|"11" =>				--Word
+			WHEN "10" =>					--Long
+				msb <= OP1out(31);
+				IF rot_bits="10" THEN --ROX L/R
+					vector(32) <= Flags(4);
+				END IF;
+			WHEN OTHERS =>				--Word
 				msb <= OP1out(15);
 				vector(31 downto 16) <= X"0000";
 				BSout(31 downto 16) <= X"0000";
 				IF rot_bits="10" THEN --ROX L/R
 					vector(16) <= Flags(4);
 				END IF;
-			WHEN "10" =>					--Long
-				msb <= OP1out(31);
-				IF rot_bits="10" THEN --ROX L/R
-					vector(32) <= Flags(4);
-				END IF;
-			WHEN OTHERS => NULL;
 		END CASE;
 		result_bs <= std_logic_vector(unsigned('0'&X"00000000"&vector) sll to_integer(unsigned(bit_nr(5 downto 0)))); 
 
@@ -1105,6 +1108,7 @@ PROCESS (clk, Reset, exe_opcode, exe_datatype, Flags, last_data_read, OP2out, fl
 ---------------------------------------------------------------------------------	
 PROCESS (exe_opcode, OP2out, muls_msb, mulu_reg, FAsign, mulu_sign, reg_QA, faktorA, faktorB, result_mulu, signedOP)
 --PROCESS (exec, reg_QA, OP2out, faktorA, faktorB, signedOP)
+	variable product : signed(65 downto 0);
 	BEGIN
 	IF MUL_Hardware=1 THEN
 --		IF exe_opcode(15)='1' OR MUL_Mode=0 THEN	-- 16 Bit
@@ -1146,7 +1150,11 @@ PROCESS (exe_opcode, OP2out, muls_msb, mulu_reg, FAsign, mulu_sign, reg_QA, fakt
 					faktorB(31 downto 16) <= X"0000";
 				END IF;
 			END IF;
-			result_mulu(127 downto 0) <= (faktorA(31 downto 16) & faktorA(31 downto 0) & reg_QA(15 downto 0)) * (faktorB(31 downto 16) & faktorB(31 downto 0) & OP2out(15 downto 0));
+			-- Bit 32 carries the sign extension for MULS and zero for MULU.
+			-- Keep all 64 low bits, including bit 63 of unsigned products.
+			product := signed(faktorA(16 downto 0) & reg_QA(15 downto 0)) *
+			           signed(faktorB(16 downto 0) & OP2out(15 downto 0));
+			result_mulu <= std_logic_vector(product(63 downto 0));
 		END IF;
 --	END PROCESS;
 -------------------------------------------------------------------------------
